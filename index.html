@@ -43,6 +43,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .go{flex:1;background:#a85c12;color:#fff}.go:disabled{opacity:.6}
 .back{background:none;color:var(--ink);border:1.5px solid var(--line)}
 #done{text-align:center;padding-top:16px}#done h2{font-size:26px;line-height:1.3;margin:0 0 8px}#done .b{width:100%;margin-top:14px}
+.files{border:2px dashed var(--line);border-radius:14px;padding:4px 14px 14px;background:var(--field)}.files legend{padding:0 6px;font-weight:700}
 #open{display:grid;place-items:center;text-decoration:none}#out{margin-top:12px;font-size:14px;text-align:start}
 </style></head><body>
 <header><div><h1 id="h">اطلب تقريرك</h1>
@@ -53,7 +54,6 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 <section id="s0">
  <div class="f"><label class="l" for="title">عنوان التقرير</label><input id="title" maxlength="200" dir="auto" autocomplete="off" placeholder="Corrosion of Metals"><p class="err" id="title_e" role="alert" hidden>اكتب عنوان التقرير حتى نكمل.</p></div>
  <fieldset><legend>لغة التقرير</legend><div class="seg"><label><input type="radio" name="lang" id="lang_en" value="en" checked><span>إنكليزي</span></label><label><input type="radio" name="lang" id="lang_ar" value="ar"><span>عربي</span></label></div></fieldset>
- <fieldset><legend>عندك شيت أو ملف من الأستاذ؟</legend><div class="seg"><label><input type="radio" name="sheet" id="sheet_no" value="no" checked><span>لا، بس العنوان</span></label><label><input type="radio" name="sheet" id="sheet_yes" value="yes"><span>إي، عندي</span></label></div><p class="hint" id="sheet_h" hidden>بعد ما ترسل الطلب، البوت يطلب منك الملف أو الصور بالمحادثة.</p></fieldset>
 </section>
 <section id="s1" hidden>
  <p class="hint" style="margin:0 0 16px">اكتب الأسماء بلغة التقرير. أي خانة تخليها فارغة تنترك فراغ بالغلاف.</p>
@@ -68,6 +68,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
  <fieldset><legend>نوع التقرير</legend><div class="seg"><label><input type="radio" name="kind" id="kind_t" value="theory" checked><span>نظري</span></label><label><input type="radio" name="kind" id="kind_l" value="lab"><span>تجربة مختبر</span></label></div><p class="hint" id="lab_h" hidden>اكتب قراءات ونتائج التجربة بالملاحظات أو دزها ويا الشيت. إذا ما موجودة، ينترك جدولها فارغ.</p></fieldset>
  <fieldset><legend>عدد الصفحات</legend><div class="seg"><label><input type="radio" name="pages" id="p_std" value="6-8" checked><span>6 إلى 8</span></label><label><input type="radio" name="pages" id="p_s" value="4-5"><span>4 إلى 5</span></label><label><input type="radio" name="pages" id="p_l" value="9-12"><span>9 إلى 12</span></label><label><input type="radio" name="pages" id="p_sheet" value="sheet"><span>حسب الشيت</span></label></div></fieldset>
  <div class="f"><label class="l" for="notes">شنو لازم يكون بالتقرير؟</label><textarea id="notes" rows="5" maxlength="500" dir="auto" placeholder="نقاط طلبها الأستاذ، أسئلة، موعد التسليم، أو أي ملاحظة"></textarea></div>
+ <fieldset class="files"><legend>📎 الصور والملفات</legend><p class="hint" style="margin:0 0 10px">الشيت، صور الكتاب، أو نتائج التجربة</p><div class="seg"><label><input type="radio" name="sheet" id="sheet_yes" value="yes"><span>عندي ملفات</span></label><label><input type="radio" name="sheet" id="sheet_no" value="no" checked><span>ما عندي</span></label></div><p class="hint" id="sheet_h" hidden>دوس الزر جوه، وترجع للمحادثة. البوت يطلب الملفات منك هناك مباشرة.</p></fieldset>
  <p class="err" id="send_e" role="alert" hidden></p>
 </section>
 </form>
@@ -97,10 +98,11 @@ const cover=()=>{
   const by=d.students.split('\n').map(s=>s.trim()).filter(Boolean).join(en?', ':'، ');
   add(en?'Prepared by':'إعداد','','','small');add(by,en?'Student name':'اسم الطالب');
   add(en?'Supervised by':'إشراف','','','small');add(d.supervisor,en?'Supervisor name':'اسم المشرف');
-  $('sheet_h').hidden=d.sheet!=='yes';$('lab_h').hidden=d.kind!=='lab';
+  $('sheet_h').hidden=d.sheet!=='yes';$('lab_h').hidden=d.kind!=='lab';if(step===2)$('next').textContent=last();
 };
+const last=()=>document.querySelector('[name=sheet]:checked').value==='yes'?'إرسال وإضافة الملفات':live?'إرسال الطلب':'خلصت';
 const show=(n,focus)=>{step=n;[0,1,2].forEach(i=>{$('s'+i).hidden=i!==n;const b=$('n'+i);i===n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});
-  $('back').hidden=!n;$('next').textContent=n===2?(live?'إرسال الطلب':'خلصت'):'التالي';if(focus){scrollTo(0,0);$('n'+n).focus({preventScroll:true})}};
+  $('back').hidden=!n;$('next').textContent=n===2?last():'التالي';if(focus){scrollTo(0,0);$('n'+n).focus({preventScroll:true})}};
 const titleOk=()=>{const ok=!!$('title').value.trim();$('title_e').hidden=ok;$('title').setAttribute('aria-invalid',!ok);if(!ok){show(0);$('title').focus()}return ok};
 const move=n=>{if(n>0&&!titleOk())return;show(n,true)};
 const label=k=>document.querySelector(`[name=${k}]:checked`).nextElementSibling.textContent;
