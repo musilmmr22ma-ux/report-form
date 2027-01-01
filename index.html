@@ -60,6 +60,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 <nav aria-label="خطوات الطلب"><button type="button" id="n0">التقرير</button><button type="button" id="n1">الغلاف</button><button type="button" id="n2">المطلوب</button></nav>
 <section id="s0">
  <div class="f"><label class="l" for="title">عنوان التقرير</label><input id="title" maxlength="200" dir="auto" autocomplete="off" placeholder="Corrosion of Metals"><p class="err" id="title_e" role="alert" hidden>اكتب عنوان التقرير حتى نكمل.</p></div>
+ <fieldset><legend>تريده بوربوينت أو PDF؟</legend><div class="seg"><label><input type="radio" name="format" id="format_pdf" value="pdf" checked><span>PDF</span></label><label><input type="radio" name="format" id="format_pptx" value="pptx"><span>بوربوينت</span></label><label><input type="radio" name="format" id="format_both" value="both"><span>الاثنين</span></label></div></fieldset>
  <fieldset><legend>لغة التقرير</legend><div class="seg"><label><input type="radio" name="lang" id="lang_en" value="en" checked><span>إنكليزي</span></label><label><input type="radio" name="lang" id="lang_ar" value="ar"><span>عربي</span></label></div></fieldset>
 </section>
 <section id="s1" hidden>
@@ -73,7 +74,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 </section>
 <section id="s2" hidden>
  <fieldset><legend>نوع التقرير</legend><div class="seg"><label><input type="radio" name="kind" id="kind_t" value="theory" checked><span>نظري</span></label><label><input type="radio" name="kind" id="kind_l" value="lab"><span>تجربة مختبر</span></label></div><p class="hint" id="lab_h" hidden>اكتب قراءات ونتائج التجربة بالملاحظات أو دزها ويا الشيت. إذا ما موجودة، ينترك جدولها فارغ.</p></fieldset>
- <fieldset><legend>عدد الصفحات</legend><div class="seg"><label><input type="radio" name="pages" id="p_std" value="6-8" checked><span>6 إلى 8</span></label><label><input type="radio" name="pages" id="p_s" value="4-5"><span>4 إلى 5</span></label><label><input type="radio" name="pages" id="p_l" value="9-12"><span>9 إلى 12</span></label><label><input type="radio" name="pages" id="p_sheet" value="sheet"><span>حسب الشيت</span></label></div></fieldset>
+ <fieldset id="pages_f"><legend>عدد الصفحات</legend><div class="seg"><label><input type="radio" name="pages" id="p_std" value="6-8" checked><span>6 إلى 8</span></label><label><input type="radio" name="pages" id="p_s" value="4-5"><span>4 إلى 5</span></label><label><input type="radio" name="pages" id="p_l" value="9-12"><span>9 إلى 12</span></label><label><input type="radio" name="pages" id="p_sheet" value="sheet"><span>حسب الشيت</span></label></div></fieldset>
  <div class="f"><label class="l" for="notes">شنو لازم يكون بالتقرير؟</label><textarea id="notes" rows="5" maxlength="500" dir="auto" placeholder="نقاط طلبها الأستاذ، أسئلة، موعد التسليم، أو أي ملاحظة"></textarea></div>
  <fieldset class="files"><legend id="files_l">📎 الصور والملفات</legend><p class="hint" style="margin:0 0 10px">الشيت، صور الكتاب، أو نتائج التجربة</p><div id="up" hidden><label class="drop" id="drop"><input type="file" id="files" multiple accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" aria-labelledby="files_l files_b"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b id="files_b">اختار صور أو ملفات</b><small>صور، PDF، Word. لحد 10 ملفات</small></label><ul id="list"></ul><p class="err" id="files_e" role="alert" hidden></p></div><div class="seg" id="ask_files"><label><input type="radio" name="sheet" id="sheet_yes" value="yes"><span>عندي ملفات</span></label><label><input type="radio" name="sheet" id="sheet_no" value="no" checked><span>ما عندي</span></label></div><p class="hint" id="sheet_h" hidden>دوس الزر جوه، وترجع للمحادثة. البوت يطلب الملفات منك هناك مباشرة.</p></fieldset>
  <p class="err" id="send_e" role="alert" hidden></p>
@@ -92,7 +93,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 const W=window.Telegram?.WebApp,live=!!W&&W.platform!=="unknown";
 if(live){const th=()=>document.documentElement.dataset.theme=W.colorScheme;th();W.onEvent("themeChanged",th);W.ready();W.expand();try{W.setHeaderColor("#17406d");W.disableVerticalSwipes?.()}catch{}}
 const $=i=>document.getElementById(i), BOT='https://t.me/musilm_report_form_bot';
-const text=['title','university','college','department','students','supervisor','stage','notes'], radio=['lang','sheet','kind','pages'];
+const text=['title','university','college','department','students','supervisor','stage','notes'], radio=['lang','format','sheet','kind','pages'];
 // The bot adds a personal pass (k) to its button. Without it the files are sent in the chat after the form.
 const PASS=live&&new URLSearchParams(location.search).get('k')||'',BOX='https://anqfrjdafyzgtlafpvdl.supabase.co/functions/v1/form-files',files=[],MAX=10,BYTES=20*1024*1024;let busy=false;
 $('up').hidden=!PASS;$('ask_files').hidden=!!PASS;
@@ -109,7 +110,7 @@ const cover=()=>{
   const by=d.students.split('\n').map(s=>s.trim()).filter(Boolean).join(en?', ':'، ');
   add(en?'Prepared by':'إعداد','','','small');add(by,en?'Student name':'اسم الطالب');
   add(en?'Supervised by':'إشراف','','','small');add(d.supervisor,en?'Supervisor name':'اسم المشرف');
-  $('sheet_h').hidden=d.sheet!=='yes';$('lab_h').hidden=d.kind!=='lab';if(step===2)$('next').textContent=last();
+  $('sheet_h').hidden=d.sheet!=='yes';$('lab_h').hidden=d.kind!=='lab';$('pages_f').hidden=d.format==='pptx';if(step===2)$('next').textContent=last();
 };
 const last=()=>PASS?'إرسال الطلب':document.querySelector('[name=sheet]:checked').value==='yes'?'إرسال وإضافة الملفات':live?'إرسال الطلب':'خلصت';
 const show=(n,focus)=>{step=n;[0,1,2].forEach(i=>{$('s'+i).hidden=i!==n;const b=$('n'+i);i===n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});
@@ -119,7 +120,7 @@ const move=n=>{if(n>0&&!titleOk())return;show(n,true)};
 const label=k=>document.querySelector(`[name=${k}]:checked`).nextElementSibling.textContent;
 const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean).join(' / ');
 // The bot reads these labels: keep them the same as FORM_LABELS in form.py.
-const message=d=>['📄 طلب تقرير',['العنوان',lines(d.title)],['اللغة',label('lang')],['النوع',label('kind')],['الصفحات',label('pages')],['الشيت',(PASS?files.length:d.sheet==='yes')?'عندي':'ماكو'],
+const message=d=>['📄 طلب تقرير',['العنوان',lines(d.title)],['اللغة',label('lang')],['نوع الملف',label('format')],['النوع',label('kind')],['الصفحات',d.format==='pptx'?'':label('pages')],['الشيت',(PASS?files.length:d.sheet==='yes')?'عندي':'ماكو'],
   ['الجامعة',d.university],['الكلية',d.college],['القسم',d.department],['الطلاب',lines(d.students)],['المرحلة',d.stage],['المشرف',d.supervisor],['الملفات',files.map(f=>f.id).filter(Boolean).join(',')],['المطلوب',d.notes]]
   .filter(x=>typeof x==='string'||x[1]).map(x=>typeof x==='string'?x:x.join(': ')).join('\n');
 const WHY={401:'انتهت صلاحية هالزر. ارجع للمحادثة، اكتب /start، وافتح الفورمة من الزر الجديد. معلوماتك محفوظة.',413:'أكو ملف أكبر من 20 ميغا. احذفه وجرب.',429:'وصلت لحد الملفات باليوم. احذف الملفات هنا، وارسلها بالمحادثة.'};
