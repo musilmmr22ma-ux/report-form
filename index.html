@@ -43,6 +43,12 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 .go{flex:1;background:#a85c12;color:#fff}.go:disabled{opacity:.6}
 .back{background:none;color:var(--ink);border:1.5px solid var(--line)}
 #done{text-align:center;padding-top:16px}#done h2{font-size:26px;line-height:1.3;margin:0 0 8px}#done .b{width:100%;margin-top:14px}
+.drop{position:relative;display:grid;justify-items:center;gap:2px;padding:20px 14px;border:2px dashed var(--line);border-radius:14px;background:var(--field);cursor:pointer;text-align:center;color:var(--ink)}
+.drop svg{color:var(--copper)}.drop small{color:var(--mute);font-size:14px}.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:focus-within,.drop.over{outline:3px solid var(--copper);outline-offset:2px}
+#list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}#list li{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
+#list img,#list i{width:42px;height:42px;border-radius:7px;object-fit:cover;flex:none;background:var(--navy);color:#fff;display:grid;place-items:center;font:700 13px Tinos,serif}
+#list span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}#list button{all:unset;cursor:pointer;min-width:44px;min-height:44px;text-align:center;font-size:22px;color:var(--mute)}#list button:focus-visible{outline:3px solid var(--copper)}
 .files{border:2px dashed var(--line);border-radius:14px;padding:4px 14px 14px;background:var(--field)}.files legend{padding:0 6px;font-weight:700}
 #open{display:grid;place-items:center;text-decoration:none}#out{margin-top:12px;font-size:14px;text-align:start}
 </style></head><body>
@@ -68,7 +74,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
  <fieldset><legend>نوع التقرير</legend><div class="seg"><label><input type="radio" name="kind" id="kind_t" value="theory" checked><span>نظري</span></label><label><input type="radio" name="kind" id="kind_l" value="lab"><span>تجربة مختبر</span></label></div><p class="hint" id="lab_h" hidden>اكتب قراءات ونتائج التجربة بالملاحظات أو دزها ويا الشيت. إذا ما موجودة، ينترك جدولها فارغ.</p></fieldset>
  <fieldset><legend>عدد الصفحات</legend><div class="seg"><label><input type="radio" name="pages" id="p_std" value="6-8" checked><span>6 إلى 8</span></label><label><input type="radio" name="pages" id="p_s" value="4-5"><span>4 إلى 5</span></label><label><input type="radio" name="pages" id="p_l" value="9-12"><span>9 إلى 12</span></label><label><input type="radio" name="pages" id="p_sheet" value="sheet"><span>حسب الشيت</span></label></div></fieldset>
  <div class="f"><label class="l" for="notes">شنو لازم يكون بالتقرير؟</label><textarea id="notes" rows="5" maxlength="500" dir="auto" placeholder="نقاط طلبها الأستاذ، أسئلة، موعد التسليم، أو أي ملاحظة"></textarea></div>
- <fieldset class="files"><legend>📎 الصور والملفات</legend><p class="hint" style="margin:0 0 10px">الشيت، صور الكتاب، أو نتائج التجربة</p><div class="seg"><label><input type="radio" name="sheet" id="sheet_yes" value="yes"><span>عندي ملفات</span></label><label><input type="radio" name="sheet" id="sheet_no" value="no" checked><span>ما عندي</span></label></div><p class="hint" id="sheet_h" hidden>دوس الزر جوه، وترجع للمحادثة. البوت يطلب الملفات منك هناك مباشرة.</p></fieldset>
+ <fieldset class="files"><legend id="files_l">📎 الصور والملفات</legend><p class="hint" style="margin:0 0 10px">الشيت، صور الكتاب، أو نتائج التجربة</p><div id="up" hidden><label class="drop" id="drop"><input type="file" id="files" multiple accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt" aria-labelledby="files_l files_b"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><b id="files_b">اختار صور أو ملفات</b><small>صور، PDF، Word. لحد 10 ملفات</small></label><ul id="list"></ul><p class="err" id="files_e" role="alert" hidden></p></div><div class="seg" id="ask_files"><label><input type="radio" name="sheet" id="sheet_yes" value="yes"><span>عندي ملفات</span></label><label><input type="radio" name="sheet" id="sheet_no" value="no" checked><span>ما عندي</span></label></div><p class="hint" id="sheet_h" hidden>دوس الزر جوه، وترجع للمحادثة. البوت يطلب الملفات منك هناك مباشرة.</p></fieldset>
  <p class="err" id="send_e" role="alert" hidden></p>
 </section>
 </form>
@@ -85,6 +91,9 @@ const W=window.Telegram?.WebApp,live=!!W&&W.platform!=="unknown";
 if(live){const th=()=>document.documentElement.dataset.theme=W.colorScheme;th();W.onEvent("themeChanged",th);W.ready();W.expand();try{W.setHeaderColor("#17406d");W.disableVerticalSwipes?.()}catch{}}
 const $=i=>document.getElementById(i), BOT='https://t.me/musilm_report_form_bot';
 const text=['title','university','college','department','students','supervisor','stage','notes'], radio=['lang','sheet','kind','pages'];
+// The bot adds a personal pass (k) to its button. Without it the files are sent in the chat after the form.
+const PASS=live&&new URLSearchParams(location.search).get('k')||'',BOX='https://anqfrjdafyzgtlafpvdl.supabase.co/functions/v1/form-files',files=[],MAX=10,BYTES=20*1024*1024;let busy=false;
+$('up').hidden=!PASS;$('ask_files').hidden=!!PASS;
 const keep=['university','college','department','students','supervisor','stage','lang'];
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let step=0;
@@ -100,7 +109,7 @@ const cover=()=>{
   add(en?'Supervised by':'إشراف','','','small');add(d.supervisor,en?'Supervisor name':'اسم المشرف');
   $('sheet_h').hidden=d.sheet!=='yes';$('lab_h').hidden=d.kind!=='lab';if(step===2)$('next').textContent=last();
 };
-const last=()=>document.querySelector('[name=sheet]:checked').value==='yes'?'إرسال وإضافة الملفات':live?'إرسال الطلب':'خلصت';
+const last=()=>PASS?'إرسال الطلب':document.querySelector('[name=sheet]:checked').value==='yes'?'إرسال وإضافة الملفات':live?'إرسال الطلب':'خلصت';
 const show=(n,focus)=>{step=n;[0,1,2].forEach(i=>{$('s'+i).hidden=i!==n;const b=$('n'+i);i===n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});
   $('back').hidden=!n;$('next').textContent=n===2?last():'التالي';if(focus){scrollTo(0,0);$('n'+n).focus({preventScroll:true})}};
 const titleOk=()=>{const ok=!!$('title').value.trim();$('title_e').hidden=ok;$('title').setAttribute('aria-invalid',!ok);if(!ok){show(0);$('title').focus()}return ok};
@@ -108,10 +117,18 @@ const move=n=>{if(n>0&&!titleOk())return;show(n,true)};
 const label=k=>document.querySelector(`[name=${k}]:checked`).nextElementSibling.textContent;
 const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean).join(' / ');
 // The bot reads these labels: keep them the same as FORM_LABELS in form.py.
-const message=d=>['📄 طلب تقرير',['العنوان',lines(d.title)],['اللغة',label('lang')],['النوع',label('kind')],['الصفحات',label('pages')],['الشيت',d.sheet==='yes'?'عندي':'ماكو'],
-  ['الجامعة',d.university],['الكلية',d.college],['القسم',d.department],['الطلاب',lines(d.students)],['المرحلة',d.stage],['المشرف',d.supervisor],['المطلوب',d.notes]]
+const message=d=>['📄 طلب تقرير',['العنوان',lines(d.title)],['اللغة',label('lang')],['النوع',label('kind')],['الصفحات',label('pages')],['الشيت',(PASS?files.length:d.sheet==='yes')?'عندي':'ماكو'],
+  ['الجامعة',d.university],['الكلية',d.college],['القسم',d.department],['الطلاب',lines(d.students)],['المرحلة',d.stage],['المشرف',d.supervisor],['الملفات',files.map(f=>f.id).filter(Boolean).join(',')],['المطلوب',d.notes]]
   .filter(x=>typeof x==='string'||x[1]).map(x=>typeof x==='string'?x:x.join(': ')).join('\n');
-const send=()=>{if(!titleOk())return;const d=read(),k={},m=message(d);keep.forEach(x=>k[x]=d[x]);store.set('cover',k);
+const WHY={401:'انتهت صلاحية هالزر. ارجع للمحادثة، اكتب /start، وافتح الفورمة من الزر الجديد. معلوماتك محفوظة.',413:'أكو ملف أكبر من 20 ميغا. احذفه وجرب.',429:'وصلت لحد الملفات باليوم. احذف الملفات هنا، وارسلها بالمحادثة.'};
+const upload=async()=>{for(const[i,f]of files.entries()){if(f.id)continue;$('next').textContent=`جاي يرفع ${i+1} من ${files.length}…`;
+  const r=await fetch(BOX,{method:'POST',body:f.file,headers:{'x-token':PASS,'x-name':encodeURIComponent(f.file.name),'Content-Type':'application/octet-stream'}});
+  if(!r.ok)throw r.status;f.id=(await r.json()).id}};
+const send=async()=>{if(busy||!titleOk())return;
+  if(files.length){busy=true;$('next').disabled=true;$('form').inert=true;$('send_e').hidden=true;
+    try{await upload()}catch(e){$('send_e').textContent=WHY[e]||'ما انرفعت الملفات. تأكد من الإنترنت ودوس إرسال مرة ثانية.';$('send_e').hidden=false;$('send_e').scrollIntoView({block:'center'});return}
+    finally{busy=false;$('next').disabled=false;$('form').inert=false;$('next').textContent=last()}}
+  const d=read(),k={},m=message(d);keep.forEach(x=>k[x]=d[x]);store.set('cover',k);
   // Inside Telegram the request goes straight to the bot (4096 bytes at most) and the form closes.
   if(live&&new Blob([m]).size<=4096){store.set('draft',null);W.sendData(m);return}
   $('out').value=m;$('open').href=BOT+'?text='+encodeURIComponent(m);
@@ -122,6 +139,12 @@ $('form').addEventListener('submit',e=>{e.preventDefault();step<2?move(step+1):0
 $('close').onclick=()=>{$('form').hidden=$('bar').hidden=false;$('done').hidden=true;show(step,true)};
 $('open').onclick=()=>store.set('draft',null);
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copied').textContent='انتسخ. الصقه بالمحادثة وارسله.'}catch{$('out').select();$('copied').textContent='حدد النص جوه وانسخه.'}};
+const draw=()=>$('list').replaceChildren(...files.map((x,i)=>{const f=x.file,li=document.createElement('li'),img=f.type.startsWith('image/'),p=document.createElement(img?'img':'i'),n=document.createElement('span'),b=document.createElement('button');
+  if(img){p.src=x.url??=URL.createObjectURL(f);p.alt=''}else p.textContent=(f.name.split('.').pop()||'').slice(0,4).toUpperCase();
+  n.textContent=f.name;b.type='button';b.textContent='×';b.ariaLabel='احذف '+f.name;b.onclick=()=>{files.splice(i,1);draw()};li.append(p,n,b);return li}));
+const addFiles=l=>{let e='';for(const f of l){if(f.size>BYTES)e='أكو ملف أكبر من 20 ميغا، ما انضاف.';else if(files.length>=MAX)e='الحد 10 ملفات.';else files.push({file:f})}$('files_e').textContent=e;$('files_e').hidden=!e;draw()};
+$('files').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+for(const t of['dragenter','dragover','dragleave','drop'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.toggle('over',t==='dragenter'||t==='dragover');if(t==='drop')addFiles([...e.dataTransfer.files])});
 const start=h=>{fill(store.get('cover'));fill(store.get('draft'));if(h?.d){fill(h.d);step=h.step||0}show(step);cover()};
 start();
 }</script></body></html>
