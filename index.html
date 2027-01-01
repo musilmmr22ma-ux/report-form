@@ -50,6 +50,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 #list img,#list i{width:42px;height:42px;border-radius:7px;object-fit:cover;flex:none;background:var(--navy);color:#fff;display:grid;place-items:center;font:700 13px Tinos,serif}
 #list span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right}#list button{all:unset;cursor:pointer;min-width:44px;min-height:44px;text-align:center;font-size:22px;color:var(--mute)}#list button:focus-visible{outline:3px solid var(--copper)}
 .files{border:2px dashed var(--line);border-radius:14px;padding:4px 14px 14px;background:var(--field)}.files legend{padding:0 6px;font-weight:700}
+#ok{text-align:center;padding:34px 0}#ok svg{color:#1d8a4e}#ok h2{font-size:34px;line-height:1.3;margin:10px 0 4px}#ok p{margin:0}
 #open{display:grid;place-items:center;text-decoration:none}#out{margin-top:12px;font-size:14px;text-align:start}
 </style></head><body>
 <header><div><h1 id="h">اطلب تقريرك</h1>
@@ -78,6 +79,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
  <p class="err" id="send_e" role="alert" hidden></p>
 </section>
 </form>
+<section id="ok" role="status" hidden><svg viewBox="0 0 24 24" width="76" height="76" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg><h2>تم</h2><p>انرسل طلبك. شكراً.</p></section>
 <section id="done" tabindex="-1" hidden><h2>باقي خطوة وحدة</h2><p>افتح المحادثة، تلكه الطلب مكتوب وجاهز. دوس زر الإرسال بالتليجرام.</p>
 <a class="b go" id="open" href="https://t.me/musilm_report_form_bot" target="_blank" rel="noopener">افتح المحادثة وارسل</a>
 <button class="b back" type="button" id="copy">انسخ الطلب</button><p class="hint" id="copied" role="status">إذا ما طلع الطلب مكتوب، انسخه من هنا والصقه بالمحادثة.</p>
@@ -130,7 +132,10 @@ const send=async()=>{if(busy||!titleOk())return;
     finally{busy=false;$('next').disabled=false;$('form').inert=false;$('next').textContent=last()}}
   const d=read(),k={},m=message(d);keep.forEach(x=>k[x]=d[x]);store.set('cover',k);
   // Inside Telegram the request goes straight to the bot (4096 bytes at most) and the form closes.
-  if(live&&new Blob([m]).size<=4096){store.set('draft',null);W.sendData(m);return}
+  if(live&&new Blob([m]).size<=4096){store.set('draft',null);
+    // Show that it is done, then hand over: sendData closes the form at once.
+    $('form').hidden=$('bar').hidden=true;$('ok').hidden=false;scrollTo(0,0);W.HapticFeedback?.notificationOccurred('success');W.enableClosingConfirmation?.();
+    setTimeout(()=>W.sendData(m),1300);return}
   $('out').value=m;$('open').href=BOT+'?text='+encodeURIComponent(m);
   $('form').hidden=$('bar').hidden=true;$('done').hidden=false;scrollTo(0,0);$('done').focus({preventScroll:true})};
 $('form').addEventListener('input',()=>{cover();store.set('draft',read());if($('title').value.trim()){$('title_e').hidden=true;$('title').setAttribute('aria-invalid',false)}});
