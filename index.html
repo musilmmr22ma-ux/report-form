@@ -92,7 +92,7 @@ input::placeholder,textarea::placeholder{color:var(--mute);opacity:.8}
 <script>{
 const W=window.Telegram?.WebApp,live=!!W&&W.platform!=="unknown";
 if(live){const th=()=>document.documentElement.dataset.theme=W.colorScheme;th();W.onEvent("themeChanged",th);W.ready();W.expand();try{W.setHeaderColor("#17406d");W.disableVerticalSwipes?.()}catch{}}
-const $=i=>document.getElementById(i), BOT='https://t.me/musilm_report_form_bot';
+const $=i=>document.getElementById(i), BOT='https://t.me/'+(/^\w{5,32}$/.exec(new URLSearchParams(location.search).get('b'))?.[0]||'musilm_report_form_bot'); // b: the library's own bot
 const text=['title','university','college','department','students','supervisor','stage','notes'], radio=['lang','format','sheet','kind','pages'];
 // The bot adds a personal pass (k) to its button. Without it the files are sent in the chat after the form.
 const PASS=live&&new URLSearchParams(location.search).get('k')||'',BOX='https://anqfrjdafyzgtlafpvdl.supabase.co/functions/v1/form-files',files=[],MAX=10,BYTES=20*1024*1024;let busy=false;
